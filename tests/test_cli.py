@@ -72,6 +72,24 @@ def test_version_command() -> None:
     assert "Quart" in result.output
 
 
+def test_help_loads_app_factory_from_environment(monkeypatch: MonkeyPatch) -> None:
+    def create_app() -> Quart:
+        app = Quart(__name__)
+
+        @app.cli.command("custom-command")
+        def custom_command() -> None:
+            pass
+
+        return app
+
+    module = Mock(create_app=create_app)
+    monkeypatch.setattr(quart.cli, "import_module", lambda _: module)
+    result = CliRunner().invoke(cli, ["--help"], env={"QUART_APP": "module:create_app"})
+
+    assert result.exit_code == 0
+    assert "custom-command" in result.output
+
+
 def test_run_command(app: Mock) -> None:
     runner = CliRunner()
     runner.invoke(cli, ["--app", "module:app", "run"])
